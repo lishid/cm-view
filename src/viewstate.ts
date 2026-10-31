@@ -133,8 +133,9 @@ export class ViewState {
   // The vertical position (document-relative) to which to anchor the
   // scroll position. -1 means anchor to the end of the document.
   scrollAnchorPos = 0
-  // The height at the anchor position. Set by the DOM update phase.
-  // -1 means no height available.
+  // The height at the anchor position, in unscaled document height
+  // units. Set by the DOM update phase. -1 means no height
+  // available.
   scrollAnchorHeight = -1
 
   heightOracle: HeightOracle
