@@ -221,8 +221,14 @@ export class InputState {
     this.view.observer.update(update)
     if (this.mouseSelection) this.mouseSelection.update(update)
     if (this.draggedContent && update.docChanged) this.draggedContent = this.draggedContent.map(update.changes)
-    if (this.androidSelectionAnchor > -1 && update.docChanged)
-      this.androidSelectionAnchor = update.changes.mapPos(this.androidSelectionAnchor)
+    // An edit (a command, a change from elsewhere) ends the Android hold, so
+    // the update writes the selection it leaves
+    if (update.docChanged && this.androidSelection > -1) {
+      this.view.win.clearTimeout(this.androidSelection)
+      this.androidSelection = -1
+      this.androidSelectionAnchor = -1
+      this.androidSelectionNeedsFlush = false
+    }
     if (update.transactions.length) this.lastKeyCode = this.lastSelectionTime = 0
   }
 

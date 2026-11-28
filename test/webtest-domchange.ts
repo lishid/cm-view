@@ -327,4 +327,17 @@ describe("DOM changes", () => {
     ist(getSelection()!.focusOffset, 13)
     ist(cm.state.selection.main.head, 13)
   })
+
+  it("writes the selection when an edit ends the hold", () => {
+    let cm = requireFocus(tempView("one two three")), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 4, head: 7}})
+    iState.scheduleAndroidSelectionEnd()
+    let text = cm.domAtPos(4).node
+    getSelection()!.collapse(text, 0)
+    cm.dispatch({changes: [{from: 4, insert: "**"}, {from: 7, insert: "**"}], selection: {anchor: 6, head: 9}})
+    ist(iState.androidSelection, -1)
+    let sel = getSelection()!
+    ist(cm.posAtDOM(sel.anchorNode!, sel.anchorOffset), 6)
+    ist(cm.posAtDOM(sel.focusNode!, sel.focusOffset), 9)
+  })
 })
