@@ -1,6 +1,6 @@
-import {tempView} from "./tempview.js"
+import {tempView, requireFocus} from "./tempview.js"
 import {EditorState, StateField} from "@codemirror/state"
-import {Decoration, DecorationSet, EditorView, WidgetType} from "@codemirror/view"
+import {Decoration, DecorationSet, EditorView, WidgetType, keymap} from "@codemirror/view"
 import ist from "ist"
 
 function flush(cm: EditorView) {
@@ -257,5 +257,99 @@ describe("DOM changes", () => {
     cm.contentDOM.lastChild!.remove()
     flush(cm)
     ist(cm.state.doc.toString(), "a")
+  })
+
+  it("keeps the end of a held selection that the dragged handle leaves", () => {
+    let cm = requireFocus(tempView("one two three four")), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 4, head: 13}})
+    iState.scheduleAndroidSelectionEnd()
+    iState.androidSelectionAnchor = 13
+    try {
+      let text = cm.domAtPos(4).node
+      getSelection()!.setBaseAndExtent(text, 10, text, 2)
+      flush(cm)
+      ist(cm.state.selection.main.anchor, 13)
+      ist(cm.state.selection.main.head, 2)
+      getSelection()!.setBaseAndExtent(text, 10, text, 16)
+      flush(cm)
+      ist(cm.state.selection.main.anchor, 13)
+      ist(cm.state.selection.main.head, 16)
+    } finally {
+      iState.endAndroidSelection()
+    }
+  })
+
+  it("keeps a held selection from the document start when the head reads past the viewport", () => {
+    let cm = requireFocus(tempView("ab cd\n" + "line\n".repeat(2000), [
+      EditorView.contentAttributes.of({style: "overflow: auto"}),
+      EditorView.editorAttributes.of({style: "height: 300px"})
+    ])), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 0, head: 2}})
+    cm.scrollDOM.scrollTop = 3000
+    cm.measure()
+    iState.scheduleAndroidSelectionEnd()
+    iState.androidSelectionAnchor = 0
+    try {
+      let gaps = cm.contentDOM.querySelectorAll(".cm-gap"), gap = gaps[gaps.length - 1]
+      let head = cm.docView.posFromDOM(gap, 0)
+      getSelection()!.setBaseAndExtent(cm.domAtPos(0).node, 0, gap, 0)
+      flush(cm)
+      ist(cm.state.selection.main.anchor, 0)
+      ist(cm.state.selection.main.head, head)
+    } finally {
+      iState.endAndroidSelection()
+    }
+  })
+
+  it("keeps a selection the browser moved when the hold ends", () => {
+    let cm = requireFocus(tempView("one two three")), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 4, head: 7}})
+    iState.scheduleAndroidSelectionEnd()
+    iState.androidSelectionNeedsFlush = true
+    let text = cm.domAtPos(4).node
+    getSelection()!.setBaseAndExtent(text, 4, text, 13)
+    iState.endAndroidSelection()
+    ist(getSelection()!.focusOffset, 13)
+    ist(cm.state.selection.main.head, 13)
+  })
+
+  it("keeps a browser selection a redraw read during the hold", () => {
+    let cm = requireFocus(tempView("one two three")), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 4, head: 7}})
+    iState.scheduleAndroidSelectionEnd()
+    let text = cm.domAtPos(4).node
+    getSelection()!.setBaseAndExtent(text, 4, text, 13)
+    cm.docView.updateSelection(true)
+    iState.endAndroidSelection()
+    ist(getSelection()!.focusOffset, 13)
+    ist(cm.state.selection.main.head, 13)
+  })
+
+  it("writes the selection when an edit ends the hold", () => {
+    let cm = requireFocus(tempView("one two three")), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 4, head: 7}})
+    iState.scheduleAndroidSelectionEnd()
+    let text = cm.domAtPos(4).node
+    getSelection()!.collapse(text, 0)
+    cm.dispatch({changes: [{from: 4, insert: "**"}, {from: 7, insert: "**"}], selection: {anchor: 6, head: 9}})
+    ist(iState.androidSelection, -1)
+    let sel = getSelection()!
+    ist(cm.posAtDOM(sel.anchorNode!, sel.anchorOffset), 6)
+    ist(cm.posAtDOM(sel.focusNode!, sel.focusOffset), 9)
+  })
+
+  it("writes a key's selection when the key ends the hold", () => {
+    let cm = requireFocus(tempView("one two three", [keymap.of([{key: "ArrowLeft", run: v => {
+      v.dispatch({selection: {anchor: v.state.selection.main.from}})
+      return true
+    }}])])), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 4, head: 7}})
+    iState.scheduleAndroidSelectionEnd()
+    cm.contentDOM.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowLeft", keyCode: 37, bubbles: true, cancelable: true}))
+    ist(iState.androidSelection, -1)
+    ist(cm.state.selection.main.head, 4)
+    let sel = getSelection()!
+    ist(sel.isCollapsed)
+    ist(cm.posAtDOM(sel.focusNode!, sel.focusOffset), 4)
   })
 })
