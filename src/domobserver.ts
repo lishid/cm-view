@@ -173,7 +173,6 @@ export class DOMObserver {
 
   onSelectionChange(event: Event) {
     let wasChanged = this.selectionChanged
-    this.view.inputState.selectionchange()
     if (!this.readSelectionRange() || this.delayedAndroidKey) return
     let {view} = this, sel = this.selectionRange
     if (view.state.facet(editable) ? view.root.activeElement != this.dom : !hasSelection(this.dom, sel))
@@ -404,6 +403,10 @@ export class DOMObserver {
       return false
     }
     let startState = this.view.state
+    if (browser.android && browser.chrome && !domChange.domChanged && domChange.newSel &&
+        (domChange.newSel.main.from == startState.selection.main.from ||
+         domChange.newSel.main.to == startState.selection.main.to))
+      this.view.inputState.scheduleAndroidSelectionEnd()
     let handled = applyDOMChange(this.view, domChange)
     // The view wasn't updated but DOM/selection changes were seen. Reset the view.
     if (this.view.state == startState && (domChange.domChanged || selChange))

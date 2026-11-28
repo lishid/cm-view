@@ -226,14 +226,6 @@ export class InputState {
     if (this.mouseSelection) this.mouseSelection.destroy()
   }
 
-  selectionchange() {
-    if (this.androidSelection > -1) this.scheduleAndroidSelectionEnd()
-  }
-
-  startAndroidSelection() {
-    this.scheduleAndroidSelectionEnd()
-  }
-
   scheduleAndroidSelectionEnd() {
     this.view.win.clearTimeout(this.androidSelection)
     this.androidSelection = this.view.win.setTimeout(() => this.endAndroidSelection(), 1000)
@@ -583,7 +575,6 @@ observers.touchmove = view => {
 
 observers.touchend = observers.touchcancel = (view, e: TouchEvent) => {
   view.inputState.touchActive = false
-  if (browser.chrome && browser.android && e.type == "touchcancel") view.inputState.startAndroidSelection()
 }
 
 handlers.mousedown = (view, event: MouseEvent) => {
