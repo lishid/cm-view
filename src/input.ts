@@ -90,6 +90,9 @@ export class InputState {
   // by resetting the selection.
   androidSelection = -1
   androidSelectionNeedsFlush = false
+  // The end of the selection that stays put while a handle is dragged
+  // during an Android selection hold, or -1
+  androidSelectionAnchor = -1
 
   setSelectionOrigin(origin: string) {
     this.lastSelectionOrigin = origin
@@ -145,6 +148,7 @@ export class InputState {
     // Must always run, even if a custom handler handled the event
     this.lastKeyCode = event.keyCode
     this.lastKeyTime = Date.now()
+    this.endAndroidSelection()
 
     if (this.composing >= 0 && event.isComposing === false) compositionEnd(this.view)
 
@@ -251,6 +255,14 @@ export class InputState {
     this.view.observer.update(update)
     if (this.mouseSelection) this.mouseSelection.update(update)
     if (this.draggedContent && update.docChanged) this.draggedContent = this.draggedContent.map(update.changes)
+    // An edit (a command, a change from elsewhere) ends the Android hold, so
+    // the update writes the selection it leaves
+    if (update.docChanged && this.androidSelection > -1) {
+      this.view.win.clearTimeout(this.androidSelection)
+      this.androidSelection = -1
+      this.androidSelectionAnchor = -1
+      this.androidSelectionNeedsFlush = false
+    }
     if (update.transactions.length) this.lastKeyCode = this.lastSelectionTime = 0
   }
 
@@ -266,11 +278,15 @@ export class InputState {
 
   endAndroidSelection() {
     if (this.androidSelection > -1) {
+      // Take the browser's selection first, which a released handle may
+      // have moved since the last read
+      if (this.androidSelectionNeedsFlush) this.view.observer.flush()
       this.view.win.clearTimeout(this.androidSelection)
       this.androidSelection = -1
+      this.androidSelectionAnchor = -1
       if (this.androidSelectionNeedsFlush) {
         this.androidSelectionNeedsFlush = false
-        this.view.docView.updateSelection(true)
+        this.view.docView.updateSelection()
       }
     }
   }
