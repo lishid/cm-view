@@ -410,11 +410,22 @@ export class DOMObserver {
       this.view.requestMeasure()
       return false
     }
-    let startState = this.view.state
+    let startState = this.view.state, iState = this.view.inputState
     if (browser.android && browser.chrome && !domChange.domChanged && domChange.newSel &&
         (domChange.newSel.main.from == startState.selection.main.from ||
-         domChange.newSel.main.to == startState.selection.main.to))
-      this.view.inputState.scheduleAndroidSelectionEnd()
+         domChange.newSel.main.to == startState.selection.main.to)) {
+      // Chrome starts a handle drag by selecting from where it last drew
+      // the other handle, which is wrong when that end is far off-screen,
+      // so keep the state's end there. A read just after a contextmenu is a
+      // menu item's (Select all) or a double-tap's, not a drag's.
+      let {from, to, empty} = startState.selection.main, {head} = domChange.newSel.main
+      if (iState.androidSelection < 0 && iState.lastContextMenu < Date.now() - 100 &&
+          !empty && !domChange.newSel.main.empty && (head == from || head == to)) {
+        iState.androidSelectionAnchor = head == from ? to : from
+        domChange.newSel = EditorSelection.single(iState.androidSelectionAnchor, head)
+      }
+      iState.scheduleAndroidSelectionEnd()
+    }
     let handled = applyDOMChange(this.view, domChange)
     // The view wasn't updated but DOM/selection changes were seen. Reset the view.
     if (this.view.state == startState && (domChange.domChanged || selChange))

@@ -90,6 +90,9 @@ export class InputState {
   // by resetting the selection.
   androidSelection = -1
   androidSelectionNeedsFlush = false
+  // The end of the selection that stays put while a handle is dragged
+  // during an Android selection hold, or -1
+  androidSelectionAnchor = -1
 
   setSelectionOrigin(origin: string) {
     this.lastSelectionOrigin = origin
@@ -218,6 +221,8 @@ export class InputState {
     this.view.observer.update(update)
     if (this.mouseSelection) this.mouseSelection.update(update)
     if (this.draggedContent && update.docChanged) this.draggedContent = this.draggedContent.map(update.changes)
+    if (this.androidSelectionAnchor > -1 && update.docChanged)
+      this.androidSelectionAnchor = update.changes.mapPos(this.androidSelectionAnchor)
     if (update.transactions.length) this.lastKeyCode = this.lastSelectionTime = 0
   }
 
@@ -234,6 +239,7 @@ export class InputState {
     if (this.androidSelection > -1) {
       this.view.win.clearTimeout(this.androidSelection)
       this.androidSelection = -1
+      this.androidSelectionAnchor = -1
       if (this.androidSelectionNeedsFlush) {
         this.androidSelectionNeedsFlush = false
         this.view.docView.updateSelection(true)

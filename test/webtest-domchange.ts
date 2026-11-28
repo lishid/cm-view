@@ -1,4 +1,4 @@
-import {tempView} from "./tempview.js"
+import {tempView, requireFocus} from "./tempview.js"
 import {EditorState, StateField} from "@codemirror/state"
 import {Decoration, DecorationSet, EditorView, WidgetType} from "@codemirror/view"
 import ist from "ist"
@@ -260,5 +260,47 @@ describe("DOM changes", () => {
     flush(cm)
     cm.measure()
     ist(cm.contentDOM.children[0].children[0].className, "x")
+  })
+
+  it("keeps the end of a held selection that the dragged handle leaves", () => {
+    let cm = requireFocus(tempView("one two three four")), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 4, head: 13}})
+    iState.scheduleAndroidSelectionEnd()
+    iState.androidSelectionAnchor = 13
+    try {
+      let text = cm.domAtPos(4).node
+      getSelection()!.setBaseAndExtent(text, 10, text, 2)
+      flush(cm)
+      ist(cm.state.selection.main.anchor, 13)
+      ist(cm.state.selection.main.head, 2)
+      getSelection()!.setBaseAndExtent(text, 10, text, 16)
+      flush(cm)
+      ist(cm.state.selection.main.anchor, 13)
+      ist(cm.state.selection.main.head, 16)
+    } finally {
+      iState.endAndroidSelection()
+    }
+  })
+
+  it("keeps a held selection from the document start when the head reads past the viewport", () => {
+    let cm = requireFocus(tempView("ab cd\n" + "line\n".repeat(2000), [
+      EditorView.contentAttributes.of({style: "overflow: auto"}),
+      EditorView.editorAttributes.of({style: "height: 300px"})
+    ])), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 0, head: 2}})
+    cm.scrollDOM.scrollTop = 3000
+    cm.measure()
+    iState.scheduleAndroidSelectionEnd()
+    iState.androidSelectionAnchor = 0
+    try {
+      let gaps = cm.contentDOM.querySelectorAll(".cm-gap"), gap = gaps[gaps.length - 1]
+      let head = cm.docView.posFromDOM(gap, 0)
+      getSelection()!.setBaseAndExtent(cm.domAtPos(0).node, 0, gap, 0)
+      flush(cm)
+      ist(cm.state.selection.main.anchor, 0)
+      ist(cm.state.selection.main.head, head)
+    } finally {
+      iState.endAndroidSelection()
+    }
   })
 })
