@@ -1,6 +1,6 @@
 import {tempView, requireFocus} from "./tempview.js"
 import {EditorState, StateField} from "@codemirror/state"
-import {Decoration, DecorationSet, EditorView, WidgetType} from "@codemirror/view"
+import {Decoration, DecorationSet, EditorView, WidgetType, keymap} from "@codemirror/view"
 import ist from "ist"
 
 function flush(cm: EditorView) {
@@ -339,5 +339,20 @@ describe("DOM changes", () => {
     let sel = getSelection()!
     ist(cm.posAtDOM(sel.anchorNode!, sel.anchorOffset), 6)
     ist(cm.posAtDOM(sel.focusNode!, sel.focusOffset), 9)
+  })
+
+  it("writes a key's selection when the key ends the hold", () => {
+    let cm = requireFocus(tempView("one two three", [keymap.of([{key: "ArrowLeft", run: v => {
+      v.dispatch({selection: {anchor: v.state.selection.main.from}})
+      return true
+    }}])])), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 4, head: 7}})
+    iState.scheduleAndroidSelectionEnd()
+    cm.contentDOM.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowLeft", keyCode: 37, bubbles: true, cancelable: true}))
+    ist(iState.androidSelection, -1)
+    ist(cm.state.selection.main.head, 4)
+    let sel = getSelection()!
+    ist(sel.isCollapsed)
+    ist(cm.posAtDOM(sel.focusNode!, sel.focusOffset), 4)
   })
 })

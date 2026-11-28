@@ -148,6 +148,7 @@ export class InputState {
     // Must always run, even if a custom handler handled the event
     this.lastKeyCode = event.keyCode
     this.lastKeyTime = Date.now()
+    this.endAndroidSelection()
 
     if (this.composing >= 0 && event.isComposing === false) compositionEnd(this.view)
 
