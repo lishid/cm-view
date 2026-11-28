@@ -237,12 +237,15 @@ export class InputState {
 
   endAndroidSelection() {
     if (this.androidSelection > -1) {
+      // Take the browser's selection first, which a released handle may
+      // have moved since the last read
+      if (this.androidSelectionNeedsFlush) this.view.observer.flush()
       this.view.win.clearTimeout(this.androidSelection)
       this.androidSelection = -1
       this.androidSelectionAnchor = -1
       if (this.androidSelectionNeedsFlush) {
         this.androidSelectionNeedsFlush = false
-        this.view.docView.updateSelection(true)
+        this.view.docView.updateSelection()
       }
     }
   }

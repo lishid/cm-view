@@ -303,4 +303,28 @@ describe("DOM changes", () => {
       iState.endAndroidSelection()
     }
   })
+
+  it("keeps a selection the browser moved when the hold ends", () => {
+    let cm = requireFocus(tempView("one two three")), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 4, head: 7}})
+    iState.scheduleAndroidSelectionEnd()
+    iState.androidSelectionNeedsFlush = true
+    let text = cm.domAtPos(4).node
+    getSelection()!.setBaseAndExtent(text, 4, text, 13)
+    iState.endAndroidSelection()
+    ist(getSelection()!.focusOffset, 13)
+    ist(cm.state.selection.main.head, 13)
+  })
+
+  it("keeps a browser selection a redraw read during the hold", () => {
+    let cm = requireFocus(tempView("one two three")), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 4, head: 7}})
+    iState.scheduleAndroidSelectionEnd()
+    let text = cm.domAtPos(4).node
+    getSelection()!.setBaseAndExtent(text, 4, text, 13)
+    cm.docView.updateSelection(true)
+    iState.endAndroidSelection()
+    ist(getSelection()!.focusOffset, 13)
+    ist(cm.state.selection.main.head, 13)
+  })
 })
