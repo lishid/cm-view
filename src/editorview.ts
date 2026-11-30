@@ -494,13 +494,16 @@ export class EditorView {
                 this.viewState.lineBlockAt(scrollAnchorPos).top
               let diff = (newAnchorHeight / this.viewState.scaleY) - (scrollAnchorHeight / scrollScale)
               if ((diff > 1 || diff < -1) &&
-                  !(browser.ios && this.inputState.lastIOSMomentumScroll > Date.now() - 100) &&
                   (scroll == this.scrollDOM || this.hasFocus ||
                    Math.max(this.inputState.lastWheelEvent, this.inputState.lastTouchTime) > Date.now() - 100)) {
                 scrollOffset = scrollOffset + diff
-                if (!scroll) this.win.scrollBy(0, diff)
-                else if (scrollAnchorPos < 0) scroll.scrollTop = scroll.scrollHeight
-                else scroll.scrollTop += diff
+                if (browser.ios && this.inputState.lastIOSMomentumScroll > Date.now() - 100) {
+                  this.inputState.offsetContentBy(diff, scroll)
+                } else {
+                  if (!scroll) this.win.scrollBy(0, diff)
+                  else if (scrollAnchorPos < 0) scroll.scrollTop = scroll.scrollHeight
+                  else scroll.scrollTop += diff
+                }
                 scrollAnchorHeight = -1
                 continue
               }

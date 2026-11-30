@@ -148,7 +148,7 @@ export class DOMObserver {
   }
 
   onScrollEnd(e: Event) {
-    // FIXME
+    if (browser.ios) this.view.inputState.clearContentOffset()
   }
 
   onResize() {

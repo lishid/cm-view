@@ -194,6 +194,42 @@ export class InputState {
     return dispatchKey(this.view.contentDOM, key.key, key.keyCode, key.mods)
   }
 
+  // Mechanism to work around a limitiation in iOS momentum scrolling,
+  // which will abort when we set `scrollTop`. We use a temporary
+  // transform during the scroll, and then reset it when that finishes.
+
+  contentOffset: {offset: number, scroller: Element | null, timeout: number} | null = null
+
+  offsetContentBy(offset: number, scroller: Element | null) {
+    if (this.contentOffset) {
+      this.contentOffset.offset += offset
+    } else if (window.getComputedStyle(this.view.contentDOM).transform != "none") {
+      return // Mustn't mess with existing transform
+    } else {
+      this.contentOffset = {offset, scroller, timeout: 0}
+    }
+    this.view.contentDOM.style.transform = `translateY(${-this.contentOffset.offset}px)`
+    this.scheduleContentOffsetClear()
+  }
+
+  scheduleContentOffsetClear() {
+    if (this.contentOffset) {
+      this.view.win.clearTimeout(this.contentOffset.timeout)
+      this.contentOffset.timeout = this.view.win.setTimeout(() => this.clearContentOffset(), 300)
+    }
+  }
+
+  clearContentOffset() {
+    let offset = this.contentOffset
+    if (offset) {
+      this.contentOffset = null
+      this.view.win.clearTimeout(offset.timeout)
+      this.view.contentDOM.style.transform = ""
+      if (offset.scroller) offset.scroller.scrollTop += offset.offset
+      else this.view.win.scrollBy(0, offset.offset)
+    }
+  }
+
   ignoreDuringComposition(event: Event): boolean {
     if (!/^key/.test(event.type) || (event as any).synthetic) return false
     if (this.composing > 0) return true
@@ -224,6 +260,7 @@ export class InputState {
 
   destroy() {
     if (this.mouseSelection) this.mouseSelection.destroy()
+    if (this.contentOffset) this.view.win.clearTimeout(this.contentOffset.timeout)
   }
 
   scheduleAndroidSelectionEnd() {
@@ -545,7 +582,10 @@ observers.scroll = view => {
   let iState = view.inputState
   iState.lastScrollTop = view.scrollDOM.scrollTop
   iState.lastScrollLeft = view.scrollDOM.scrollLeft
-  if (browser.ios && !iState.touchActive) iState.lastIOSMomentumScroll = Date.now()
+  if (browser.ios) {
+    if (!iState.touchActive) iState.lastIOSMomentumScroll = Date.now()
+    view.inputState.scheduleContentOffsetClear()
+  }
 }
 
 observers.wheel = observers.mousewheel = view => {
