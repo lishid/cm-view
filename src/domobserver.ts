@@ -104,6 +104,7 @@ export class DOMObserver {
     this.onResize = this.onResize.bind(this)
     this.onPrint = this.onPrint.bind(this)
     this.onScroll = this.onScroll.bind(this)
+    this.onScrollEnd = this.onScrollEnd.bind(this)
 
     if (window.matchMedia) this.printQuery = window.matchMedia("print")
     if (typeof ResizeObserver == "function") {
@@ -144,6 +145,10 @@ export class DOMObserver {
     if (this.intersecting) this.flush(this.pendingRecords().length > 0)
     if (this.editContext) this.view.requestMeasure(this.editContext.measureReq)
     this.onScrollChanged(e)
+  }
+
+  onScrollEnd(e: Event) {
+    // FIXME
   }
 
   onResize() {
@@ -251,8 +256,14 @@ export class DOMObserver {
     }
     if (i < this.scrollTargets.length && !changed) changed = this.scrollTargets.slice(0, i)
     if (changed) {
-      for (let dom of this.scrollTargets) dom.removeEventListener("scroll", this.onScroll)
-      for (let dom of this.scrollTargets = changed) dom.addEventListener("scroll", this.onScroll)
+      for (let dom of this.scrollTargets) {
+        dom.removeEventListener("scroll", this.onScroll)
+        dom.removeEventListener("scrollend", this.onScrollEnd)
+      }
+      for (let dom of this.scrollTargets = changed) {
+        dom.addEventListener("scroll", this.onScroll)
+        dom.addEventListener("scrollend", this.onScrollEnd)
+      }
     }
   }
 
@@ -447,11 +458,13 @@ export class DOMObserver {
     }
     else win.addEventListener("beforeprint", this.onPrint)
     win.addEventListener("scroll", this.onScroll)
+    win.addEventListener("scrollend", this.onScrollEnd)
     win.document.addEventListener("selectionchange", this.onSelectionChange)
   }
 
   removeWindowListeners(win: Window) {
     win.removeEventListener("scroll", this.onScroll)
+    win.removeEventListener("scrollend", this.onScrollEnd)
     win.removeEventListener("resize", this.onResize)
     if (this.printQuery) {
       if (this.printQuery.removeEventListener) this.printQuery.removeEventListener("change", this.onPrint)
@@ -474,7 +487,10 @@ export class DOMObserver {
     this.intersection?.disconnect()
     this.gapIntersection?.disconnect()
     this.resizeScroll?.disconnect()
-    for (let dom of this.scrollTargets) dom.removeEventListener("scroll", this.onScroll)
+    for (let dom of this.scrollTargets) {
+      dom.removeEventListener("scroll", this.onScroll)
+      dom.removeEventListener("scrollend", this.onScrollEnd)
+    }
     this.removeWindowListeners(this.win)
     clearTimeout(this.parentCheck)
     clearTimeout(this.resizeTimeout)

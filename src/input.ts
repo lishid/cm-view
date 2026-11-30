@@ -32,7 +32,7 @@ export class InputState {
     keyCode: number,
     mods: {ctrlKey: boolean, altKey: boolean, metaKey: boolean, shiftKey: boolean}
   } | undefined = undefined
-  // Set to a time stap by scroll events when touch isn't active on
+  // Set to a time stamp by scroll events when touch isn't active on
   // iOS, to work around an issue where Safari will abort the scroll
   // momentum if we set scrollTop
   lastIOSMomentumScroll = 0
