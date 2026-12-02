@@ -33,9 +33,8 @@ export class DOMReader {
           let tile = Tile.get(cur)
           if (tile && !tile.parent) break
           this.findPointAtEnd(cur)
-          if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
+          if ((tile ? tile.breakAfter : isBlockElement(cur)) && !isEmptyToEnd(cur, end))
             this.lineBreak()
-          }
         } else if (next == end) {
           break
         } else {

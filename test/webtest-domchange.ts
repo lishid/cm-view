@@ -251,4 +251,11 @@ describe("DOM changes", () => {
     cm.measure()
     ist(cm.contentDOM.children[0].children[0].className, "x")
   })
+
+  it("handles killing everything after the first line", () => {
+    let cm = tempView("a\nb")
+    cm.contentDOM.lastChild!.remove()
+    flush(cm)
+    ist(cm.state.doc.toString(), "a")
+  })
 })
