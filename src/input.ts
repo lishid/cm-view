@@ -201,14 +201,11 @@ export class InputState {
   contentOffset: {offset: number, scroller: Element | null, timeout: number} | null = null
 
   offsetContentBy(offset: number, scroller: Element | null) {
-    if (this.contentOffset) {
-      this.contentOffset.offset += offset
-    } else if (window.getComputedStyle(this.view.contentDOM).transform != "none") {
-      return // Mustn't mess with existing transform
-    } else {
+    if (this.contentOffset)
+      this.contentOffset.offset = offset
+    else
       this.contentOffset = {offset, scroller, timeout: 0}
-    }
-    this.view.contentDOM.style.transform = `translateY(${-this.contentOffset.offset}px)`
+    this.view.scrollDOM.style.setProperty("--scroll-offset", -offset + "px")
     this.scheduleContentOffsetClear()
   }
 
@@ -224,7 +221,7 @@ export class InputState {
     if (offset) {
       this.contentOffset = null
       this.view.win.clearTimeout(offset.timeout)
-      this.view.contentDOM.style.transform = ""
+      this.view.scrollDOM.style.removeProperty("--scroll-offset")
       if (offset.scroller) offset.scroller.scrollTop += offset.offset
       else this.view.win.scrollBy(0, offset.offset)
     }

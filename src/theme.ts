@@ -50,6 +50,10 @@ export const baseTheme = buildTheme("." + baseThemeID, {
     position: "relative",
     zIndex: 0,
     overflowAnchor: "none",
+    "--scroll-offset": "",
+    "& > *": {
+      transform: "translateY(var(--scroll-offset))"
+    }
   },
 
   ".cm-content": {
