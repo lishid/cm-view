@@ -407,7 +407,7 @@ export class DocView {
         if (pos > to) break
         let child = tile.children[i], end = pos + child.length
         let childRect = (child.dom as HTMLElement).getBoundingClientRect(), {height} = childRect
-        if (measureBounds && !i) spaceAbove += childRect.top - measureBounds.top
+        if (measureBounds && !i && pos > from) spaceAbove += childRect.top - measureBounds.top
         if (child instanceof BlockWrapperTile) {
           if (end > from) scan(child, pos, childRect)
         } else if (pos >= from) {
