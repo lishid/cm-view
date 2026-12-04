@@ -402,14 +402,14 @@ export class DocView {
     let isWider = contentWidth > Math.max(this.view.scrollDOM.clientWidth, this.minWidth) + 1
     let widest = -1, ltr = this.view.textDirection == Direction.LTR
     let spaceAbove = 0
-    let scan = (tile: DocTile | BlockWrapperTile, pos: number, measureBounds: DOMRect | null, afterGap: boolean) => {
+    let scan = (tile: DocTile | BlockWrapperTile, pos: number, measureBounds: DOMRect | null) => {
       for (let i = 0; i < tile.children.length; i++) {
         if (pos > to) break
         let child = tile.children[i], end = pos + child.length
         let childRect = (child.dom as HTMLElement).getBoundingClientRect(), {height} = childRect
-        if (measureBounds && !i && !afterGap) spaceAbove += childRect.top - measureBounds.top
+        if (measureBounds && !i) spaceAbove += childRect.top - measureBounds.top
         if (child instanceof BlockWrapperTile) {
-          if (end > from) scan(child, pos, childRect, from > pos - child.startOffset)
+          if (end > from) scan(child, pos, childRect)
         } else if (pos >= from) {
           if (spaceAbove > 0) result.push(-spaceAbove)
           result.push(height + spaceAbove)
@@ -433,7 +433,7 @@ export class DocView {
         pos = end + child.breakAfter
       }
     }
-    scan(this.tile, 0, null, false)
+    scan(this.tile, 0, null)
     return result
   }
 

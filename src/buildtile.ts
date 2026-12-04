@@ -212,8 +212,7 @@ class TileBuilder {
       if (wrap.from < this.pos && last instanceof BlockWrapperTile && last.wrapper.eq(wrap.wrapper)) {
         parent = last
       } else {
-        let tile = BlockWrapperTile.of(wrap.wrapper, this.pos - wrap.from,
-                                       this.cache.find(BlockWrapperTile, t => t.wrapper.eq(wrap.wrapper))?.dom)
+        let tile = BlockWrapperTile.of(wrap.wrapper, this.cache.find(BlockWrapperTile, t => t.wrapper.eq(wrap.wrapper))?.dom)
         parent.append(tile)
         parent = tile
       }

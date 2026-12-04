@@ -263,7 +263,7 @@ export class DocTile extends CompositeTile {
 
 export class BlockWrapperTile extends CompositeTile {
   declare dom: HTMLElement
-  constructor(dom: HTMLElement, readonly wrapper: BlockWrapper, readonly startOffset: number) {
+  constructor(dom: HTMLElement, readonly wrapper: BlockWrapper) {
     super(dom)
   }
 
@@ -276,8 +276,8 @@ export class BlockWrapperTile extends CompositeTile {
 
   get domAttrs() { return this.wrapper.attributes }
 
-  static of(wrapper: BlockWrapper, startOffset: number, dom?: HTMLElement) {
-    let tile = new BlockWrapperTile(dom || document.createElement(wrapper.tagName), wrapper, startOffset)
+  static of(wrapper: BlockWrapper, dom?: HTMLElement) {
+    let tile = new BlockWrapperTile(dom || document.createElement(wrapper.tagName), wrapper)
     if (!dom) tile.flags |= TileFlag.AttrsDirty
     return tile
   }
