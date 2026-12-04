@@ -1,6 +1,6 @@
 import {Text as DocText} from "@codemirror/state"
 import {WidgetType, BlockWrapper, MarkDecoration} from "./decoration"
-import {Attrs, setAttrs} from "./attributes"
+import {Attrs, setAttrs, combineAttrs} from "./attributes"
 import {type EditorView} from "./editorview"
 import {Rect, textRange, maxOffset, domIndex, flattenRect, clientRectsFor, DOMPos} from "./dom"
 import browser from "./browser"
@@ -263,8 +263,11 @@ export class DocTile extends CompositeTile {
 
 export class BlockWrapperTile extends CompositeTile {
   declare dom: HTMLElement
-  constructor(dom: HTMLElement, readonly wrapper: BlockWrapper) {
+  _attrs: Attrs
+
+  constructor(dom: HTMLElement, readonly wrapper: BlockWrapper, partial: boolean) {
     super(dom)
+    this._attrs = partial ? combineAttrs(this.wrapper.attributes, {class: "cm-wrapper-partial-top"}) : this.wrapper.attributes
   }
 
   isBlock() { return true }
@@ -274,10 +277,10 @@ export class BlockWrapperTile extends CompositeTile {
     return side < 0 ? this.children[0].covers(-1) : this.lastChild!.covers(1)
   }
 
-  get domAttrs() { return this.wrapper.attributes }
+  get domAttrs() { return this._attrs }
 
-  static of(wrapper: BlockWrapper, dom?: HTMLElement) {
-    let tile = new BlockWrapperTile(dom || document.createElement(wrapper.tagName), wrapper)
+  static of(wrapper: BlockWrapper, partial: boolean, dom?: HTMLElement) {
+    let tile = new BlockWrapperTile(dom || document.createElement(wrapper.tagName), wrapper, partial)
     if (!dom) tile.flags |= TileFlag.AttrsDirty
     return tile
   }

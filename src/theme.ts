@@ -90,6 +90,11 @@ export const baseTheme = buildTheme("." + baseThemeID, {
     padding: "0 2px 0 6px"
   },
 
+  ".cm-wrapper-partial-top": {
+    borderTopWidth: "0 !important",
+    paddingTop: "0 !important"
+  },
+
   ".cm-layer": {
     userSelect: "none", // #1708
     position: "absolute",

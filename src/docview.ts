@@ -1,6 +1,6 @@
 import {ChangeSet, RangeSet, findClusterBreak, SelectionRange} from "@codemirror/state"
 import browser from "./browser"
-import {Decoration, DecorationSet, addRange, BlockWrapper, WidgetType} from "./decoration"
+import {Decoration, DecorationSet, addRange, BlockWrapper} from "./decoration"
 import {clientRectsFor, isEquivalentPosition, Rect, scrollRectIntoView,
         getSelection, hasSelection, textRange, DOMSelectionState,
         textNodeBefore, textNodeAfter, DOMPos, maxOffset,
@@ -10,7 +10,7 @@ import {ViewUpdate, decorations as decorationsFacet, outerDecorations, ChangedRa
 import {EditorView} from "./editorview"
 import {Direction} from "./bidi"
 import {Tile, LineTile, DocTile, TileFlag, BlockWrapperTile} from "./tile"
-import {TileUpdate, Reused} from "./buildtile"
+import {TileUpdate, Reused, BlockGapWidget} from "./buildtile"
 
 export type Composition = {
   range: ChangedRange,
@@ -674,28 +674,4 @@ function touchesComposition(changes: ChangeSet, composition: null | {from: numbe
     if (from < composition!.to && to > composition!.from) touched = true
   })
   return touched
-}
-
-class BlockGapWidget extends WidgetType {
-  constructor(readonly height: number) { super() }
-
-  toDOM() {
-    let elt = document.createElement("div")
-    elt.className = "cm-gap"
-    this.updateDOM(elt)
-    return elt
-  }
-
-  eq(other: BlockGapWidget) { return other.height == this.height }
-
-  updateDOM(elt: HTMLElement) {
-    elt.style.height = this.height + "px"
-    return true
-  }
-
-  get editable() { return true }
-
-  get estimatedHeight() { return this.height }
-
-  ignoreEvent() { return false }
 }

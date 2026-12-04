@@ -43,6 +43,7 @@ class TileBuilder {
   pos = 0
   wrappers: OpenWrapper[] = []
   wrapperPos = 0
+  lastGapEnd = 0
 
   constructor(
     readonly cache: TileCache,
@@ -122,6 +123,7 @@ class TileBuilder {
   addBlockWidget(widget: WidgetTile) {
     this.getBlockPos().append(widget)
     this.pos += widget.length
+    if (widget.widget instanceof BlockGapWidget) this.lastGapEnd = this.pos
     this.lastBlock = widget
     this.endLine()
   }
@@ -212,7 +214,8 @@ class TileBuilder {
       if (wrap.from < this.pos && last instanceof BlockWrapperTile && last.wrapper.eq(wrap.wrapper)) {
         parent = last
       } else {
-        let tile = BlockWrapperTile.of(wrap.wrapper, this.cache.find(BlockWrapperTile, t => t.wrapper.eq(wrap.wrapper))?.dom)
+        let tile = BlockWrapperTile.of(wrap.wrapper, wrap.from < this.lastGapEnd,
+                                       this.cache.find(BlockWrapperTile, t => t.wrapper.eq(wrap.wrapper))?.dom)
         parent.append(tile)
         parent = tile
       }
@@ -659,4 +662,28 @@ const BreakWidget = new class extends WidgetType {
   toDOM() { return document.createElement("br") }
   get isHidden() { return true }
   get editable() { return true }
+}
+
+export class BlockGapWidget extends WidgetType {
+  constructor(readonly height: number) { super() }
+
+  toDOM() {
+    let elt = document.createElement("div")
+    elt.className = "cm-gap"
+    this.updateDOM(elt)
+    return elt
+  }
+
+  eq(other: BlockGapWidget) { return other.height == this.height }
+
+  updateDOM(elt: HTMLElement) {
+    elt.style.height = this.height + "px"
+    return true
+  }
+
+  get editable() { return true }
+
+  get estimatedHeight() { return this.height }
+
+  ignoreEvent() { return false }
 }
