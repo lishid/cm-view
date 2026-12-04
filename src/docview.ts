@@ -268,7 +268,8 @@ export class DocView {
     let {view} = this, cursor = view.state.selection.main
     let sel = getSelection(view.root)
     let {anchorNode, anchorOffset} = view.observer.selectionRange
-    if (!sel || !cursor.empty || !cursor.assoc || !sel.modify) return
+    // Moving the DOM selection into a blurred editor would focus it
+    if (!sel || !cursor.empty || !cursor.assoc || !sel.modify || !view.hasFocus) return
     let line = this.lineAt(cursor.head, cursor.assoc)
     if (!line) return
     let lineStart = line.posAtStart
