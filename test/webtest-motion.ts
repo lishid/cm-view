@@ -1,4 +1,6 @@
 import {tempView, requireFocus} from "./tempview.js"
+import {EditorView} from "@codemirror/view"
+import {EditorSelection} from "@codemirror/state"
 import ist from "ist"
 
 function setDOMSel(node: Node, offset: number) {
@@ -70,6 +72,27 @@ describe("EditorView selection", () => {
     test(5, def.parentNode!, domIndex(def))
     test(6, def, 1)
     test(8, def.parentNode!, domIndex(def) + 1)
+  })
+
+  it("doesn't take focus back from another element with the cursor at a line wrap", () => {
+    let cm = requireFocus(tempView("abcdef ghijklm nopqr", [
+      EditorView.lineWrapping,
+      EditorView.theme({"&": {width: "10em"}})
+    ]))
+    let wrap = 1
+    while (wrap < cm.state.doc.length && cm.coordsAtPos(wrap, -1)!.bottom > cm.coordsAtPos(wrap, 1)!.top) wrap++
+    ist(wrap, cm.state.doc.length, "<")
+    cm.dispatch({selection: EditorSelection.create([EditorSelection.cursor(wrap, -1)])})
+    cm.measure()
+    let input = document.body.appendChild(document.createElement("input"))
+    try {
+      input.focus()
+      cm.update([])
+      cm.measure()
+      ist(document.activeElement, input)
+    } finally {
+      input.remove()
+    }
   })
 })
 
