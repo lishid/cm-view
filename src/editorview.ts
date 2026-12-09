@@ -365,6 +365,7 @@ export class EditorView {
     let hadFocus = this.hasFocus
     try {
       for (let plugin of this.plugins) plugin.destroy(this)
+      this.measureRequests = []
       this.viewState = new ViewState(this, newState)
       this.plugins = newState.facet(viewPlugin).map(spec => new PluginInstance(spec))
       this.pluginMap.clear()
@@ -372,6 +373,8 @@ export class EditorView {
       this.docView.destroy()
       this.docView = new DocView(this)
       this.inputState.ensureHandlers(this.plugins)
+      this.inputState.mouseSelection?.destroy()
+      this.inputState.draggedContent = null
       this.mountStyles()
       this.updateAttrs()
       this.bidiCache = []
