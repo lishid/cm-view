@@ -373,7 +373,7 @@ export class ViewState {
       this.updateLineGaps(this.ensureLineGaps(refresh ? [] : this.lineGaps, view))
     result |= this.computeVisibleRanges()
 
-    if (this.mustEnforceCursorAssoc) {
+    if (this.mustEnforceCursorAssoc && this.view.hasFocus) {
       this.mustEnforceCursorAssoc = false
       // This is done in the read stage, because moving the selection
       // to a line end is going to trigger a layout anyway, so it
