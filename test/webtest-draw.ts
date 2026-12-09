@@ -1,5 +1,5 @@
 import {tempView} from "./tempview.js"
-import {EditorSelection, Prec, StateField} from "@codemirror/state"
+import {EditorSelection, EditorState, Prec, StateField} from "@codemirror/state"
 import {EditorView, ViewPlugin, Decoration, DecorationSet, WidgetType} from "@codemirror/view"
 import ist from "ist"
 
@@ -438,5 +438,18 @@ describe("EditorView drawing", () => {
     ist(top(), start - 150)
     cm.inputState.clearContentOffset()
     ist(top(), start - 150)
+  })
+
+  it("drops a pending scroll offset when the state is replaced", () => {
+    let cm = tempView("x\n".repeat(500), [scroll(300)])
+    cm.scrollDOM.scrollTop = 1000
+    cm.measure()
+    cm.inputState.offsetContentBy(100, cm.scrollDOM)
+    cm.setState(EditorState.create({doc: "y\n".repeat(500)}))
+    cm.scrollDOM.scrollTop = 0
+    cm.measure()
+    ist(cm.scrollDOM.style.getPropertyValue("--scroll-offset"), "")
+    cm.inputState.clearContentOffset()
+    ist(cm.scrollDOM.scrollTop, 0)
   })
 })

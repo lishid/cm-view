@@ -378,6 +378,12 @@ export class EditorView {
       this.inputState.ensureHandlers(this.plugins)
       this.inputState.mouseSelection?.destroy()
       this.inputState.draggedContent = null
+      let offset = this.inputState.contentOffset
+      if (offset) {
+        this.win.clearTimeout(offset.timeout)
+        this.inputState.contentOffset = null
+        this.scrollDOM.style.removeProperty("--scroll-offset")
+      }
       this.mountStyles()
       this.updateAttrs()
       this.bidiCache = []
