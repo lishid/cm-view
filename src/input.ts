@@ -208,7 +208,7 @@ export class InputState {
       this.contentOffset.offset += offset
     else
       this.contentOffset = {offset, scroller, timeout: 0}
-    this.view.scrollDOM.style.setProperty("--scroll-offset", -offset + "px")
+    this.view.scrollDOM.style.setProperty("--scroll-offset", -this.contentOffset.offset + "px")
     this.scheduleContentOffsetClear()
   }
 

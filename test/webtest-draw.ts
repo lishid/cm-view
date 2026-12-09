@@ -427,4 +427,16 @@ describe("EditorView drawing", () => {
     ist(spans.length, 1)
     ist(spans[0].childNodes.length, 2)
   })
+
+  it("keeps the content in place when successive scroll offsets clear", () => {
+    let cm = tempView("x\n".repeat(500), [scroll(300)])
+    cm.scrollDOM.scrollTop = 1000
+    cm.measure()
+    let top = () => Math.round(cm.contentDOM.getBoundingClientRect().top), start = top()
+    cm.inputState.offsetContentBy(100, cm.scrollDOM)
+    cm.inputState.offsetContentBy(50, cm.scrollDOM)
+    ist(top(), start - 150)
+    cm.inputState.clearContentOffset()
+    ist(top(), start - 150)
+  })
 })
