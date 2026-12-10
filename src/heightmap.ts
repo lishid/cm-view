@@ -335,10 +335,12 @@ class HeightMapText extends HeightMapBlock {
   }
 
   updateHeight(oracle: HeightOracle, offset: number = 0, force: boolean = false, measured?: MeasuredHeights) {
-    let estimate = force || this.outdated
+    let estimate = false
     if (measured && measured.from <= offset && measured.more) {
       this.setMeasuredHeight(measured)
-      if (measured.hasGap(offset, offset + this.length)) estimate = true
+      estimate = measured.hasGap(offset, offset + this.length)
+    } else if (force || this.outdated) {
+      estimate = true
     }
     if (estimate) {
       this.spaceAbove = 0
