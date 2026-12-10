@@ -1,3 +1,21 @@
+## 6.44.3 (2026-12-10)
+
+### Bug fixes
+
+Hide iOS selection handles when the editor doesn't have focus.
+
+Make the kludge that prevents Chrome Android selection handle drags from stopping at viewport end more reliable.
+
+Improve scroll position stabilization during a momentom scroll on iOS.
+
+Fix a regression where changes at the end of the document sometimes introduced a spurious trailing newline.
+
+Fix an issue where, in a line wrapping editor without `drawSelection`, the editor would sometimes inappropriately grab focus.
+
+Make sure measure requests from the previous state are cleared up by `setState`.
+
+Fix a regression that would break measuring of line heights in some situations.
+
 ## 6.44.2 (2026-11-26)
 
 ### Bug fixes
