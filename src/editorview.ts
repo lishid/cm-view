@@ -503,9 +503,13 @@ export class EditorView {
                 if (browser.ios && this.inputState.lastIOSMomentumScroll > Date.now() - 100) {
                   this.inputState.offsetContentBy(diff, scroll)
                 } else {
-                  if (!scroll) this.win.scrollBy(0, diff)
-                  else if (scrollAnchorPos < 0) scroll.scrollTop = scroll.scrollHeight
-                  else scroll.scrollTop += diff
+                  if (scrollAnchorPos < 0) {
+                    if (!scroll) this.win.scrollTo(0, 1e9)
+                    else scroll.scrollTop = scroll.scrollHeight
+                  } else {
+                    if (!scroll) this.win.scrollBy(0, diff)
+                    else scroll.scrollTop += diff
+                  }
                 }
                 scrollAnchorHeight = -1
                 continue
