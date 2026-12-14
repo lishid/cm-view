@@ -441,7 +441,7 @@ export class EditorView {
         if (scrollAnchorHeight < 0) {
           if (isScrolledToBottom(scroll || this.win)) {
             scrollAnchorPos = -1
-            scrollAnchorHeight = this.viewState.heightMap.height / this.viewState.scaleY
+            scrollAnchorHeight = this.viewState.heightMap.height
           } else {
             let block = this.viewState.scrollAnchorAt(scrollOffset)
             scrollAnchorPos = block.from
