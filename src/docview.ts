@@ -12,6 +12,8 @@ import {Direction} from "./bidi"
 import {Tile, LineTile, DocTile, TileFlag, BlockWrapperTile} from "./tile"
 import {TileUpdate, Reused, BlockGapWidget} from "./buildtile"
 
+const LOG_selectionWrite = false
+
 export type Composition = {
   range: ChangedRange,
   text: Text,
@@ -160,7 +162,8 @@ export class DocView {
 
   // Sync the DOM selection to this.state.selection
   updateSelection(mustRead = false, fromPointer = false) {
-    let {view} = this
+    let {view} = this, main = view.state.selection.main
+    LOG_selectionWrite && console.log("Write selection", main.anchor, main.head)
     if (mustRead || !view.observer.selectionRange.focusNode) view.observer.readSelectionRange()
     let {dom} = this.tile
     let activeElt = view.root.activeElement, focused = activeElt == dom
@@ -175,7 +178,7 @@ export class DocView {
     let force = this.forceSelection
     this.forceSelection = false
 
-    let main = view.state.selection.main, anchor: DOMPos, head: DOMPos
+    let anchor: DOMPos, head: DOMPos
     if (main.empty) {
       head = anchor = this.inlineDOMNearPos(main.anchor, main.assoc || 1)
     } else {
@@ -194,6 +197,9 @@ export class DocView {
 
     let domSel = view.observer.selectionRange
     // If the selection is already here, or in an equivalent position, don't touch it
+    LOG_selectionWrite &&
+      console.log("@", show(anchor.node), anchor.offset, show(head.node), head.offset,
+                  "from", show(domSel.anchorNode), domSel.anchorOffset, show(domSel.focusNode), domSel.focusOffset)
     if (force || !domSel.focusNode || (
           !isEquivalentPosition(anchor.node, anchor.offset, domSel.anchorNode, domSel.anchorOffset) ||
           !isEquivalentPosition(head.node, head.offset, domSel.focusNode, domSel.focusOffset)
@@ -246,6 +252,9 @@ export class DocView {
           dom.blur()
           if (activeElt) (activeElt as HTMLElement).focus()
         }
+        LOG_selectionWrite && rawSel &&
+          console.log("Did write", show(rawSel.anchorNode), rawSel.anchorOffset,
+                      show(rawSel.focusNode), rawSel.focusOffset)
       })
       view.observer.setSelectionRange(anchor, head)
     }
@@ -674,4 +683,8 @@ function touchesComposition(changes: ChangeSet, composition: null | {from: numbe
     if (from < composition!.to && to > composition!.from) touched = true
   })
   return touched
+}
+
+function show(node: Node | null) {
+  return !node ? "null" : isElt(node) ? node.tagName : JSON.stringify(node.nodeValue!.slice(0, 20))
 }
