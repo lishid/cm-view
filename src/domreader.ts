@@ -9,9 +9,11 @@ export class DOMReader {
   text: string = ""
   lineSeparator: string | undefined
   afterBreak = true
+  top: Element
 
   constructor(private points: DOMPoint[], view: EditorView) {
     this.lineSeparator = view.state.facet(EditorState.lineSeparator)
+    this.top = view.contentDOM
   }
 
   append(text: string) {
@@ -24,7 +26,7 @@ export class DOMReader {
     this.afterBreak = true
   }
 
-  readRange(start: Node, after: boolean, end: Node | null) { // FIXME allow start-of-doc case
+  readRange(start: Node, after: boolean, end: Node | null) {
     for (let cur: Node = start; cur;) {
       if (after) {
         let next = cur.nextSibling
@@ -33,7 +35,7 @@ export class DOMReader {
           let tile = Tile.get(cur)
           if (tile && !tile.parent) break
           this.findPointAtEnd(cur)
-          if ((tile ? tile.breakAfter : isBlockElement(cur)) && !isEmptyToEnd(cur, end))
+          if ((tile ? tile.breakAfter : isBlockElement(cur)) && !this.isAtDocEnd(cur))
             this.lineBreak()
         } else if (next == end) {
           break
@@ -62,7 +64,7 @@ export class DOMReader {
             if (child == end) break
             cur = child
             continue
-          } else if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
+          } else if (tile ? tile.breakAfter : isBlockElement(cur) && !this.isAtDocEnd(cur)) {
             this.lineBreak()
           }
         }
@@ -114,6 +116,23 @@ export class DOMReader {
       if (isText(node) ? point.node == node : node.contains(point.node))
         point.pos = this.text.length + (isAtEnd(node, point.node, point.offset) ? length : 0)
   }
+
+  isAtDocEnd(node: Node) {
+    let widgets: Tile[] | undefined
+    scan: for (let cur = node;;) {
+      let next = cur.nextSibling
+      while (!next) {
+        let parent = cur.parentNode
+        if (!parent || parent == this.top) break scan
+        cur = parent
+        next = cur.nextSibling
+      }
+      let tile = Tile.get(next)
+      if (!tile?.isWidget()) return false
+      if (tile) (widgets || (widgets = [])).push(tile)
+    }
+    return !(widgets && widgets.some(w => w.overrideDOMText?.length))
+  }
 }
 
 function isAtEnd(parent: Node, node: Node | null, offset: number) {
@@ -123,20 +142,6 @@ function isAtEnd(parent: Node, node: Node | null, offset: number) {
     offset = domIndex(node) + 1
     node = node.parentNode
   }
-}
-
-function isEmptyToEnd(node: Node, end: Node | null) {
-  let widgets: Tile[] | undefined
-  for (let cur = node.nextSibling; cur && node != end; cur = cur.nextSibling) {
-    let tile = Tile.get(node)
-    if (!tile?.isWidget()) return false
-    if (tile) (widgets || (widgets = [])).push(tile)
-  }
-  if (widgets) for (let w of widgets) {
-    let override = w.overrideDOMText
-    if (override?.length) return false
-  }
-  return true
 }
 
 export class DOMPoint {

@@ -1,6 +1,6 @@
 import {tempView} from "./tempview.js"
-import {EditorState, StateField} from "@codemirror/state"
-import {Decoration, DecorationSet, EditorView, WidgetType} from "@codemirror/view"
+import {EditorState, StateField, RangeSet} from "@codemirror/state"
+import {Decoration, DecorationSet, EditorView, WidgetType, BlockWrapper} from "@codemirror/view"
 import ist from "ist"
 
 function flush(cm: EditorView) {
@@ -257,5 +257,21 @@ describe("DOM changes", () => {
     cm.contentDOM.lastChild!.remove()
     flush(cm)
     ist(cm.state.doc.toString(), "a")
+  })
+
+  it("preserves newlines at the end of a block wrapper", () => {
+    let cm = tempView("a\nb\nc\nd", EditorView.blockWrappers.of(
+      RangeSet.of(BlockWrapper.create({tagName: "div"}).range(2, 5))))
+    cm.contentDOM.childNodes[1].childNodes[1].appendChild(document.createTextNode("."))
+    flush(cm)
+    ist(cm.state.doc.toString(), "a\nb\nc.\nd")
+  })
+
+  it("doesn't produce newlines at the end of a block wrapper at doc end", () => {
+    let cm = tempView("a\nb\nc", EditorView.blockWrappers.of(
+      RangeSet.of(BlockWrapper.create({tagName: "div"}).range(2, 5))))
+    cm.contentDOM.childNodes[1].childNodes[1].appendChild(document.createTextNode("."))
+    flush(cm)
+    ist(cm.state.doc.toString(), "a\nb\nc.")
   })
 })
