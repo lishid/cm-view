@@ -415,6 +415,7 @@ export class DOMObserver {
     }
     let startState = this.view.state
     if (browser.android && browser.chrome && !domChange.domChanged && domChange.newSel &&
+        !domChange.newSel.main.eq(startState.selection.main) &&
         (domChange.newSel.main.from == startState.selection.main.from ||
          domChange.newSel.main.to == startState.selection.main.to))
       this.view.inputState.scheduleAndroidSelectionEnd()
