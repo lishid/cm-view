@@ -265,9 +265,16 @@ export class BlockWrapperTile extends CompositeTile {
   declare dom: HTMLElement
   _attrs: Attrs
 
-  constructor(dom: HTMLElement, readonly wrapper: BlockWrapper, partial: boolean) {
+  constructor(dom: HTMLElement, readonly wrapper: BlockWrapper, partialTop: boolean) {
     super(dom)
-    this._attrs = partial ? combineAttrs(this.wrapper.attributes, {class: "cm-wrapper-partial-top"}) : this.wrapper.attributes
+    this._attrs = partialTop ? combineAttrs(this.wrapper.attributes, {class: "cm-wrapper-partial-top"}) : this.wrapper.attributes
+    this.flags |= TileFlag.AttrsDirty
+  }
+
+  // Called by the builder when a block gap covers the end of the
+  // wrapper
+  setPartialBottom() {
+    this._attrs = combineAttrs(this._attrs, {class: "cm-wrapper-partial-bottom"})
   }
 
   isBlock() { return true }
@@ -279,10 +286,8 @@ export class BlockWrapperTile extends CompositeTile {
 
   get domAttrs() { return this._attrs }
 
-  static of(wrapper: BlockWrapper, partial: boolean, dom?: HTMLElement) {
-    let tile = new BlockWrapperTile(dom || document.createElement(wrapper.tagName), wrapper, partial)
-    if (!dom) tile.flags |= TileFlag.AttrsDirty
-    return tile
+  static of(wrapper: BlockWrapper, partialTop: boolean, dom?: HTMLElement) {
+    return new BlockWrapperTile(dom || document.createElement(wrapper.tagName), wrapper, partialTop)
   }
 }
 

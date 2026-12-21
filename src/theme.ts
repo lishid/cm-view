@@ -94,6 +94,10 @@ export const baseTheme = buildTheme("." + baseThemeID, {
     borderTopWidth: "0 !important",
     paddingTop: "0 !important"
   },
+  ".cm-wrapper-partial-bottom": {
+    borderBottomWidth: "0 !important",
+    paddingBottom: "0 !important"
+  },
 
   ".cm-layer": {
     userSelect: "none", // #1708

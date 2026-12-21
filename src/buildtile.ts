@@ -18,9 +18,14 @@ export const enum Reused { Full = 1, DOM = 2 }
 
 const enum C { Chunk = 512, Bucket = 6, WrapperReset = 10000 }
 
-// Used to track open block wrappers
-class OpenWrapper {
+// Used to track block wrapper active at a given output position
+class ActiveWrapper {
   constructor(readonly from: number, readonly to: number, readonly wrapper: BlockWrapper, readonly rank: number) {}
+}
+
+// Represents an actual, instantiated block wrapper tile
+class OpenWrapper {
+  constructor(readonly tile: BlockWrapperTile, readonly to: number) {}
 }
 
 // This class builds up a new document tile using input from either
@@ -41,8 +46,9 @@ class TileBuilder {
   lastBlock: LineTile | WidgetTile | null = null
   afterWidget: WidgetTile | null = null
   pos = 0
-  wrappers: OpenWrapper[] = []
+  activeWrappers: ActiveWrapper[] = []
   wrapperPos = 0
+  openWrappers: OpenWrapper[] = []
   lastGapEnd = 0
 
   constructor(
@@ -121,9 +127,15 @@ class TileBuilder {
   }
 
   addBlockWidget(widget: WidgetTile) {
-    this.getBlockPos().append(widget)
+    if (widget.widget instanceof BlockGapWidget) {
+      while (this.openWrappers.length)
+        this.openWrappers.pop()!.tile.setPartialBottom()
+      this.root.append(widget)
+      this.lastGapEnd = this.pos
+    } else {
+      this.getBlockPos().append(widget)
+    }
     this.pos += widget.length
-    if (widget.widget instanceof BlockGapWidget) this.lastGapEnd = this.pos
     this.lastBlock = widget
     this.endLine()
   }
@@ -190,37 +202,46 @@ class TileBuilder {
     }
   }
 
-  updateBlockWrappers() {
+  updateActiveWrappers() {
+    let active = this.activeWrappers
     if (this.wrapperPos > this.pos + C.WrapperReset) {
       this.blockWrappers.goto(this.pos)
-      this.wrappers.length = 0
+      active.length = 0
     }
-    for (let i = this.wrappers.length - 1 ; i >= 0; i--)
-      if (this.wrappers[i].to < this.pos) this.wrappers.splice(i, 1)
+    for (let i = active.length - 1 ; i >= 0; i--)
+      if (active[i].to < this.pos) active.splice(i, 1)
     for (let cur = this.blockWrappers; cur.value && cur.from <= this.pos; cur.next()) if (cur.to >= this.pos) {
       let rank = (cur.rank * 102) + cur.value.rank
-      let wrap = new OpenWrapper(cur.from, cur.to, cur.value, rank), i = this.wrappers.length
-      while (i > 0 && (this.wrappers[i - 1].rank - wrap.rank || this.wrappers[i - 1].to - wrap.to) < 0) i--
-      this.wrappers.splice(i, 0, wrap)
+      let wrap = new ActiveWrapper(cur.from, cur.to, cur.value, rank), i = active.length
+      while (i > 0 && (active[i - 1].rank - wrap.rank || active[i - 1].to - wrap.to) < 0) i--
+      active.splice(i, 0, wrap)
     }
     this.wrapperPos = this.pos
   }
 
-  getBlockPos() {
-    this.updateBlockWrappers()
-    let parent: CompositeTile = this.root
-    for (let wrap of this.wrappers) {
-      let last = parent.lastChild
-      if (wrap.from < this.pos && last instanceof BlockWrapperTile && last.wrapper.eq(wrap.wrapper)) {
-        parent = last
+  updateOpenWrappers() {
+    while (this.openWrappers.length > this.activeWrappers.length) this.openWrappers.pop()
+    let base: CompositeTile = this.root
+    for (let i = 0, matching = true; i < this.activeWrappers.length; i++) {
+      let active = this.activeWrappers[i], open = matching && i < this.openWrappers.length ? this.openWrappers[i] : null
+      if (open && open.to >= this.pos && open.tile.wrapper.eq(active.wrapper)) {
+        // Already there
+        base = this.openWrappers[i].tile
       } else {
-        let tile = BlockWrapperTile.of(wrap.wrapper, wrap.from < this.lastGapEnd,
-                                       this.cache.find(BlockWrapperTile, t => t.wrapper.eq(wrap.wrapper))?.dom)
-        parent.append(tile)
-        parent = tile
+        let cached = this.cache.find(BlockWrapperTile, t => t.wrapper.eq(active.wrapper))
+        let tile = BlockWrapperTile.of(active.wrapper, active.from < this.lastGapEnd, cached?.dom)
+        this.openWrappers[i] = new OpenWrapper(tile, active.to)
+        base.append(tile)
+        base = tile
+        matching = false
       }
     }
-    return parent
+    return base
+  }
+
+  getBlockPos() {
+    this.updateActiveWrappers()
+    return this.updateOpenWrappers()
   }
 
   blockPosCovered() {
