@@ -54,7 +54,9 @@ export class DOMChange {
           (vp.from > 0 || vp.to < view.state.doc.length)) {
         let from = Math.min(head, anchor), to = Math.max(head, anchor)
         let offFrom = vp.from - from, offTo = vp.to - to
-        if ((offFrom == 0 || offFrom == 1 || from == 0) && (offTo == 0 || offTo == -1 || to == view.state.doc.length)) {
+        if ((offFrom == 0 || offFrom == 1 || from == 0) &&
+            (offTo == 0 || offTo == -1 || to == view.state.doc.length) &&
+            !(anchor == curSel.main.anchor && !curSel.main.empty)) {
           head = 0
           anchor = view.state.doc.length
         }
