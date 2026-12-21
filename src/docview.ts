@@ -448,6 +448,9 @@ export class DocView {
     return getComputedStyle(tile.dom).direction == "rtl" ? Direction.RTL : Direction.LTR
   }
 
+  // Returns an array of line heights in the given range, possibly
+  // prefixed by a negative number indicating the extra space above
+  // the line.
   measureTextSize(): {lineHeight: number, charWidth: number, textHeight: number} {
     let lineMeasure = this.tile.blockTiles(tile => {
       if (tile.isLine() && tile.children.length && tile.length <= 20) {
