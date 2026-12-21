@@ -481,7 +481,7 @@ export class ViewState {
           let lineStart = mayMeasure.moveToLineBoundary(EditorSelection.cursor(to), false, true).head
           if (lineStart > from) to = lineStart
         }
-        let size = this.gapSize(line, from, to, structure)
+        let size = this.gapSize(line, from, to, structure, current)
         let displaySize = wrapping || size < VP.MaxHorizGap ? size : VP.MaxHorizGap
         gap = new LineGap(from, to, size, displaySize)
       }
@@ -543,10 +543,15 @@ export class ViewState {
     return gaps
   }
 
-  gapSize(line: BlockInfo, from: number, to: number, structure: LineStructure) {
+  gapSize(line: BlockInfo, from: number, to: number, structure: LineStructure, current: readonly LineGap[]) {
     let fraction = findFraction(structure, to) - findFraction(structure, from)
     if (this.heightOracle.lineWrapping) {
-      return line.height * fraction
+      let {height, length} = line
+      for (let gap of current) if (gap.from >= line.from && gap.to <= line.to) {
+        height -= gap.size
+        length -= gap.to - gap.from
+      }
+      return (height / length) * line.length * fraction
     } else {
       return structure.total * this.heightOracle.charWidth * fraction
     }
