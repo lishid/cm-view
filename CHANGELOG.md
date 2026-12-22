@@ -1,3 +1,19 @@
+## 6.44.4 (2026-12-22)
+
+### Bug fixes
+
+Fix a bug in scroll stabilization at the bottom of the container when the nearest scroll container is the window.
+
+Fix an issue where line breaks would be collapsed when typing at the end of a block wrapper.
+
+Fix an issue where some types of interactions on Android would inappropriately pause selection syncing.
+
+Fix an issue where a touch drag selection to the start or end of the document could incorrectly select the entire document.
+
+Fix inaccurate height map handling when there is a selection in a block wrapper above the viewport.
+
+Fix an issue where partially rendered line-wrapped lines could corrupt the handling of vertical positions below the line.
+
 ## 6.44.3 (2026-12-10)
 
 ### Bug fixes
