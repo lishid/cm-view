@@ -623,10 +623,10 @@ handlers.mousedown = (view, event: MouseEvent) => {
     if (style) break
   }
   if (!style && event.button == 0) style = basicMouseSelection(view, event)
+  let {hasFocus} = view
   if (style) {
-    let mustFocus = !view.hasFocus
-    view.inputState.startMouseSelection(new MouseSelection(view, event, style, mustFocus))
-    if (mustFocus) view.observer.ignore(() => {
+    view.inputState.startMouseSelection(new MouseSelection(view, event, style, !hasFocus))
+    if (!hasFocus) view.observer.ignore(() => {
       focusPreventScroll(view.contentDOM)
       let active = view.root.activeElement
       if (active && !active.contains(view.contentDOM)) (active as HTMLElement).blur()
@@ -637,6 +637,7 @@ handlers.mousedown = (view, event: MouseEvent) => {
       return mouseSel.dragging === false
     }
   } else {
+    if (!hasFocus && event.button == 2 && !view.state.selection.main.empty) view.focus()
     view.inputState.setSelectionOrigin("select.pointer")
   }
   return false
