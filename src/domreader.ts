@@ -130,6 +130,7 @@ export class DOMReader {
       let tile = Tile.get(next)
       if (!tile?.isWidget()) return false
       if (tile) (widgets || (widgets = [])).push(tile)
+      cur = next
     }
     return !(widgets && widgets.some(w => w.overrideDOMText?.length))
   }
