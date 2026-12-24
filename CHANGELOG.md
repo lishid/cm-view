@@ -1,3 +1,11 @@
+## 6.44.5 (2026-12-24)
+
+### Bug fixes
+
+Fix an infinite loop that could occur when reading a change from the DOM.
+
+Make right-clicking into an unfocused editor with a selection restore the selection before the context menu is opened.
+
 ## 6.44.4 (2026-12-22)
 
 ### Bug fixes
