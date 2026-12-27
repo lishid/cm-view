@@ -52,6 +52,7 @@ export class DOMReader {
             if (i.lineBreak) this.lineBreak()
             else this.append(i.value)
           }
+          if (tile!.breakAfter) this.lineBreak()
         } else if (isText(cur)) {
           this.readTextNode(cur)
         } else if (cur.nodeName == "BR") {
