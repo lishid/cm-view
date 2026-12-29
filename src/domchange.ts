@@ -59,9 +59,13 @@ export class DOMChange {
           anchor = view.state.doc.length
         }
       }
-      // A handle drag can reverse direction, putting the head at the held end.
       let heldAnchor = view.inputState.androidSelectionAnchor
-      if (heldAnchor > -1 && head != heldAnchor) anchor = heldAnchor
+      if (heldAnchor > -1) {
+        // The browser reversed the range when its anchor is on the state's
+        // head. Its other end stands in for the held one, so that is the head.
+        if (anchor == curSel.main.head && head != anchor) head = heldAnchor
+        else anchor = heldAnchor
+      }
       if (view.inputState.composing > -1 && curSel.ranges.length > 1) {
         this.newSel = curSel.replaceRange(EditorSelection.range(anchor, head))
       } else if (view.lineWrapping && anchor == head && !(curSel.main.empty && curSel.main.head == head) &&

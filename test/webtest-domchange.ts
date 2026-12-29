@@ -295,6 +295,26 @@ describe("DOM changes", () => {
     }
   })
 
+  it("keeps the held end when the browser reverses a selection whose other end it misplaced", () => {
+    let cm = requireFocus(tempView("one two three four")), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 13, head: 2}})
+    iState.scheduleAndroidSelectionEnd()
+    iState.androidSelectionAnchor = 13
+    try {
+      let text = cm.domAtPos(4).node
+      getSelection()!.setBaseAndExtent(text, 10, text, 2)
+      flush(cm)
+      ist(cm.state.selection.main.anchor, 13)
+      ist(cm.state.selection.main.head, 2)
+      getSelection()!.setBaseAndExtent(text, 2, text, 10)
+      flush(cm)
+      ist(cm.state.selection.main.anchor, 2)
+      ist(cm.state.selection.main.head, 13)
+    } finally {
+      iState.endAndroidSelection()
+    }
+  })
+
   it("keeps a held selection from the document start when the head reads past the viewport", () => {
     let cm = requireFocus(tempView("ab cd\n" + "line\n".repeat(2000), [
       EditorView.contentAttributes.of({style: "overflow: auto"}),
