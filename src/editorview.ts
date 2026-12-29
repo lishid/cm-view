@@ -589,7 +589,10 @@ export class EditorView {
   private readMeasured() {
     if (this.updateState == UpdateState.Updating)
       throw new Error("Reading the editor layout isn't allowed during an update")
-    if (this.updateState == UpdateState.Idle && this.measureScheduled > -1) this.measure(false)
+    if (this.updateState == UpdateState.Idle && this.measureScheduled > -1) {
+      if (this.observer.delayedFlush > -1) this.observer.forceFlush()
+      this.measure(false)
+    }
   }
 
   /// Schedule a layout measurement, optionally providing callbacks to
