@@ -295,6 +295,60 @@ describe("DOM changes", () => {
     }
   })
 
+  // Reads browser selections during a hold on 13 that the browser has at
+  // browserAnchor. Each read is [anchor, head, expected anchor, expected head].
+  function readHeld(browserAnchor: number, head: number, reads: number[][]) {
+    let cm = requireFocus(tempView("one two three four")), iState = cm.inputState
+    cm.dispatch({selection: {anchor: 13, head}})
+    iState.scheduleAndroidSelectionEnd()
+    iState.androidSelectionAnchor = 13
+    iState.androidSelectionBrowserAnchor = browserAnchor
+    try {
+      let text = cm.domAtPos(4).node
+      for (let [anchor, head, expectedAnchor, expectedHead] of reads) {
+        getSelection()!.setBaseAndExtent(text, anchor, text, head)
+        flush(cm)
+        let {main} = cm.state.selection
+        ist(main.anchor + "-" + main.head, expectedAnchor + "-" + expectedHead)
+      }
+    } finally {
+      iState.endAndroidSelection()
+    }
+  }
+
+  it("keeps a held selection that the browser reverses while the handle moves", () => {
+    readHeld(13, 0, [[0, 13, 0, 13], [3, 13, 3, 13], [13, 5, 13, 5]])
+  })
+
+  it("keeps the held end when the browser reverses a selection whose other end it misplaced", () => {
+    readHeld(10, 2, [[10, 2, 13, 2], [2, 10, 2, 13], [3, 10, 3, 13], [10, 4, 13, 4]])
+  })
+
+  it("keeps the held end when the browser reverses a misplaced selection and moves the handle at once", () => {
+    readHeld(10, 2, [[10, 2, 13, 2], [3, 10, 3, 13]])
+  })
+
+  it("keeps the held end when the handle reaches the end the browser misplaced", () => {
+    readHeld(10, 2, [[10, 10, 13, 10], [10, 11, 13, 11]])
+  })
+
+  it("keeps the held end when a redraw moves the browser's other end before a reversal", () => {
+    readHeld(10, 2, [[7, 2, 13, 2], [2, 7, 2, 13], [3, 7, 3, 13]])
+  })
+
+  it("keeps the held end when a redraw moves the browser's other end onto it before a reversal", () => {
+    readHeld(10, 2, [[13, 2, 13, 2], [2, 13, 2, 13]])
+  })
+
+  it("keeps the held end when the browser's other end reaches it between reads", () => {
+    readHeld(10, 2, [[10, 2, 13, 2], [4, 13, 4, 13]])
+  })
+
+  it("keeps the held end when a redraw moves the browser's other end as the range reverses", () => {
+    readHeld(10, 2, [[2, 13, 2, 13], [4, 13, 4, 13]])
+    readHeld(10, 2, [[2, 7, 2, 13], [4, 7, 4, 13], [7, 5, 13, 5]])
+  })
+
   it("keeps a held selection from the document start when the head reads past the viewport", () => {
     let cm = requireFocus(tempView("ab cd\n" + "line\n".repeat(2000), [
       EditorView.contentAttributes.of({style: "overflow: auto"}),
