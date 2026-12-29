@@ -279,40 +279,41 @@ describe("DOM changes", () => {
     }
   })
 
-  it("keeps a held selection when the browser reverses it onto the held end", () => {
+  // Reads browser selections during a hold on 13 that the browser has at
+  // browserAnchor. Each read is [anchor, head, expected anchor, expected head].
+  function readHeld(browserAnchor: number, head: number, reads: number[][]) {
     let cm = requireFocus(tempView("one two three four")), iState = cm.inputState
-    cm.dispatch({selection: {anchor: 13, head: 0}})
+    cm.dispatch({selection: {anchor: 13, head}})
     iState.scheduleAndroidSelectionEnd()
     iState.androidSelectionAnchor = 13
+    iState.androidSelectionBrowserAnchor = browserAnchor
     try {
       let text = cm.domAtPos(4).node
-      getSelection()!.setBaseAndExtent(text, 0, text, 13)
-      flush(cm)
-      ist(cm.state.selection.main.anchor, 0)
-      ist(cm.state.selection.main.head, 13)
+      for (let [anchor, head, expectedAnchor, expectedHead] of reads) {
+        getSelection()!.setBaseAndExtent(text, anchor, text, head)
+        flush(cm)
+        let {main} = cm.state.selection
+        ist(main.anchor + "-" + main.head, expectedAnchor + "-" + expectedHead)
+      }
     } finally {
       iState.endAndroidSelection()
     }
+  }
+
+  it("keeps a held selection that the browser reverses while the handle moves", () => {
+    readHeld(13, 0, [[0, 13, 0, 13], [3, 13, 3, 13], [13, 5, 13, 5]])
   })
 
   it("keeps the held end when the browser reverses a selection whose other end it misplaced", () => {
-    let cm = requireFocus(tempView("one two three four")), iState = cm.inputState
-    cm.dispatch({selection: {anchor: 13, head: 2}})
-    iState.scheduleAndroidSelectionEnd()
-    iState.androidSelectionAnchor = 13
-    try {
-      let text = cm.domAtPos(4).node
-      getSelection()!.setBaseAndExtent(text, 10, text, 2)
-      flush(cm)
-      ist(cm.state.selection.main.anchor, 13)
-      ist(cm.state.selection.main.head, 2)
-      getSelection()!.setBaseAndExtent(text, 2, text, 10)
-      flush(cm)
-      ist(cm.state.selection.main.anchor, 2)
-      ist(cm.state.selection.main.head, 13)
-    } finally {
-      iState.endAndroidSelection()
-    }
+    readHeld(10, 2, [[10, 2, 13, 2], [2, 10, 2, 13], [3, 10, 3, 13], [10, 4, 13, 4]])
+  })
+
+  it("keeps the held end when the browser reverses a misplaced selection and moves the handle at once", () => {
+    readHeld(10, 2, [[10, 2, 13, 2], [3, 10, 3, 13]])
+  })
+
+  it("keeps the held end when the handle reaches the end the browser misplaced", () => {
+    readHeld(10, 2, [[10, 10, 13, 10], [10, 11, 13, 11]])
   })
 
   it("keeps a held selection from the document start when the head reads past the viewport", () => {
