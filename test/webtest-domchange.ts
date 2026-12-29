@@ -324,6 +324,10 @@ describe("DOM changes", () => {
     readHeld(10, 2, [[13, 2, 13, 2], [2, 13, 2, 13]])
   })
 
+  it("keeps the held end when the browser's other end reaches it between reads", () => {
+    readHeld(10, 2, [[10, 2, 13, 2], [4, 13, 4, 13]])
+  })
+
   it("keeps the held end when a redraw moves the browser's other end as the range reverses", () => {
     readHeld(10, 2, [[2, 13, 2, 13], [4, 13, 4, 13]])
     readHeld(10, 2, [[2, 7, 2, 13], [4, 7, 4, 13], [7, 5, 13, 5]])
