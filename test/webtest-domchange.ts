@@ -316,6 +316,19 @@ describe("DOM changes", () => {
     readHeld(10, 2, [[10, 10, 13, 10], [10, 11, 13, 11]])
   })
 
+  it("keeps the held end when a redraw moves the browser's other end before a reversal", () => {
+    readHeld(10, 2, [[7, 2, 13, 2], [2, 7, 2, 13], [3, 7, 3, 13]])
+  })
+
+  it("keeps the held end when a redraw moves the browser's other end onto it before a reversal", () => {
+    readHeld(10, 2, [[13, 2, 13, 2], [2, 13, 2, 13]])
+  })
+
+  it("keeps the held end when a redraw moves the browser's other end as the range reverses", () => {
+    readHeld(10, 2, [[2, 13, 2, 13], [4, 13, 4, 13]])
+    readHeld(10, 2, [[2, 7, 2, 13], [4, 7, 4, 13], [7, 5, 13, 5]])
+  })
+
   it("keeps a held selection from the document start when the head reads past the viewport", () => {
     let cm = requireFocus(tempView("ab cd\n" + "line\n".repeat(2000), [
       EditorView.contentAttributes.of({style: "overflow: auto"}),

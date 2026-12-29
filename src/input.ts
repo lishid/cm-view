@@ -93,8 +93,8 @@ export class InputState {
   // The end of the selection that stays put while a handle is dragged
   // during an Android selection hold, or -1
   androidSelectionAnchor = -1
-  // Where the browser has that end, which is elsewhere when it last drew
-  // the handle away from it
+  // Where the browser had that end at the last read, which is elsewhere
+  // when it drew the handle away from it or a redraw moved it
   androidSelectionBrowserAnchor = -1
 
   setSelectionOrigin(origin: string) {

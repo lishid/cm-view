@@ -62,8 +62,13 @@ export class DOMChange {
       let {androidSelectionAnchor: heldAnchor, androidSelectionBrowserAnchor: browserAnchor} = view.inputState
       if (heldAnchor > -1) {
         // The browser can swap its ends during the drag, so find the held
-        // end by where the browser has it.
-        if (head == browserAnchor && anchor != browserAnchor) head = heldAnchor
+        // end by where the browser has it. A redraw can move that, so then
+        // go by an end that is still where the state has it.
+        let {main} = curSel, dragged = main.anchor == heldAnchor ? main.head : main.anchor
+        let isReversed = head != anchor && (head == browserAnchor ||
+          anchor != browserAnchor && (head == heldAnchor || anchor == dragged))
+        view.inputState.androidSelectionBrowserAnchor = isReversed ? head : anchor
+        if (isReversed) head = heldAnchor
         else anchor = heldAnchor
       }
       if (view.inputState.composing > -1 && curSel.ranges.length > 1) {
