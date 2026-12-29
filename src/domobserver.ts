@@ -425,6 +425,7 @@ export class DOMObserver {
       if (iState.androidSelection < 0 && iState.lastContextMenu < Date.now() - 100 &&
           !empty && !domChange.newSel.main.empty && (head == from || head == to)) {
         iState.androidSelectionAnchor = head == from ? to : from
+        iState.androidSelectionBrowserAnchor = domChange.newSel.main.anchor
         domChange.newSel = EditorSelection.single(iState.androidSelectionAnchor, head)
       }
       iState.scheduleAndroidSelectionEnd()
